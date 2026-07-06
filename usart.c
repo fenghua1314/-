@@ -1,257 +1,218 @@
 #include "usart.h"
-volatile u8 usart1_buf[USART_BUF_SIZE];//??????????????
-volatile bool usart1_recv =false;    //????????????¦Ë
-volatile u8 usart1_msg_count=0;      //????????????
+#include "esp8266.h"
 
-volatile u8 usart2_buf[USART_BUF_SIZE];//??????????????
-volatile bool usart2_recv =false;    //????????????¦Ë
-volatile u8 usart2_msg_count=0;      //????????????
+volatile u8 usart1_buf[USART_BUF_SIZE];
+volatile bool usart1_recv = false;
+volatile u8 usart1_msg_count = 0;
 
-volatile u8 usart3_buf[USART_BUF_SIZE];//??????????????
-volatile bool usart3_recv =false;    //????????????¦Ë
-volatile u8 usart3_msg_count=0;      //????????????
-/*
-?????USART2
-TX:PA2
-RX:PA3
-*/
+volatile u8 usart2_buf[USART_BUF_SIZE];
+volatile bool usart2_recv = false;
+volatile u8 usart2_msg_count = 0;
+
+volatile u8 usart3_buf[USART_BUF_SIZE];
+volatile bool usart3_recv = false;
+volatile u8 usart3_msg_count = 0;
+
 void USART2_Init(u32 baud)
 {
-    GPIO_InitTypeDef GPIO_InitStruct={0};
-    USART_InitTypeDef USART_InitStruct={0};
-    NVIC_InitTypeDef NVIC_InitStruct={0};
-    
-    //1????????????
+    GPIO_InitTypeDef GPIO_InitStruct = {0};
+    USART_InitTypeDef USART_InitStruct = {0};
+    NVIC_InitTypeDef NVIC_InitStruct = {0};
+
     RCC_APB1PeriphClockCmd(RCC_APB1Periph_USART2, ENABLE);
-    RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOA , ENABLE);
-    
-    //2?????????????¨´???
-    GPIO_PinAFConfig(GPIOA , GPIO_PinSource2 , GPIO_AF_USART2);
-    GPIO_PinAFConfig(GPIOA , GPIO_PinSource3 , GPIO_AF_USART2);
-    
-    //3??????RX??TX????
+    RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOA, ENABLE);
+
+    GPIO_PinAFConfig(GPIOA, GPIO_PinSource2, GPIO_AF_USART2);
+    GPIO_PinAFConfig(GPIOA, GPIO_PinSource3, GPIO_AF_USART2);
+
     GPIO_InitStruct.GPIO_Pin = GPIO_Pin_2 | GPIO_Pin_3;
     GPIO_InitStruct.GPIO_Mode = GPIO_Mode_AF;
     GPIO_InitStruct.GPIO_Speed = GPIO_High_Speed;
     GPIO_InitStruct.GPIO_OType = GPIO_OType_PP;
     GPIO_InitStruct.GPIO_PuPd = GPIO_PuPd_NOPULL;
-    GPIO_Init(GPIOA , &GPIO_InitStruct);
-    
-    //4??????USART2
-    USART_InitStruct.USART_BaudRate = baud;//??????
-    USART_InitStruct.USART_WordLength = USART_WordLength_8b;//????¦Ë??8¦Ë
-    USART_InitStruct.USART_StopBits = USART_StopBits_1;     //??¦Ë
-    USART_InitStruct.USART_Parity = USART_Parity_No;        //§µ?ú›?????§µ??
-    USART_InitStruct.USART_Mode = USART_Mode_Rx | USART_Mode_Tx;//????????????+????
-    USART_InitStruct.USART_HardwareFlowControl = USART_HardwareFlowControl_None;//??????????
-    USART_Init(USART2 , &USART_InitStruct);
-    
-    //5??????NVIC
-    NVIC_InitStruct.NVIC_IRQChannel =USART2_IRQn;    //?§Ø????
-    NVIC_InitStruct.NVIC_IRQChannelPreemptionPriority =1;//????????
-    NVIC_InitStruct.NVIC_IRQChannelSubPriority =1;//????????
-    NVIC_InitStruct.NVIC_IRQChannelCmd =ENABLE;
+    GPIO_Init(GPIOA, &GPIO_InitStruct);
+
+    USART_InitStruct.USART_BaudRate = baud;
+    USART_InitStruct.USART_WordLength = USART_WordLength_8b;
+    USART_InitStruct.USART_StopBits = USART_StopBits_1;
+    USART_InitStruct.USART_Parity = USART_Parity_No;
+    USART_InitStruct.USART_Mode = USART_Mode_Rx | USART_Mode_Tx;
+    USART_InitStruct.USART_HardwareFlowControl = USART_HardwareFlowControl_None;
+    USART_Init(USART2, &USART_InitStruct);
+
+    NVIC_InitStruct.NVIC_IRQChannel = USART2_IRQn;
+    NVIC_InitStruct.NVIC_IRQChannelPreemptionPriority = 1;
+    NVIC_InitStruct.NVIC_IRQChannelSubPriority = 1;
+    NVIC_InitStruct.NVIC_IRQChannelCmd = ENABLE;
     NVIC_Init(&NVIC_InitStruct);
-    
-    //6??????USART?????§Ø?
-    USART_ITConfig(USART2 , USART_IT_RXNE , ENABLE);
-    //7??????USART2
-    USART_Cmd(USART2 ,ENABLE);
+
+    USART_ITConfig(USART2, USART_IT_RXNE, ENABLE);
+    USART_Cmd(USART2, ENABLE);
 }
-/*
-?????USART3
-TX:PB10
-RX:PB11
-*/
+
 void USART3_Init(u32 baud)
 {
-    GPIO_InitTypeDef GPIO_InitStruct={0};
-    USART_InitTypeDef USART_InitStruct={0};
-    NVIC_InitTypeDef NVIC_InitStruct={0};
-    
-    //1????????????
+    GPIO_InitTypeDef GPIO_InitStruct = {0};
+    USART_InitTypeDef USART_InitStruct = {0};
+    NVIC_InitTypeDef NVIC_InitStruct = {0};
+
     RCC_APB1PeriphClockCmd(RCC_APB1Periph_USART3, ENABLE);
-    RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOB , ENABLE);
-    
-    //2?????????????¨´???
-    GPIO_PinAFConfig(GPIOB , GPIO_PinSource11 , GPIO_AF_USART3);
-    GPIO_PinAFConfig(GPIOB , GPIO_PinSource10 , GPIO_AF_USART3);
-    
-    //3??????RX??TX????
+    RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOB, ENABLE);
+
+    GPIO_PinAFConfig(GPIOB, GPIO_PinSource11, GPIO_AF_USART3);
+    GPIO_PinAFConfig(GPIOB, GPIO_PinSource10, GPIO_AF_USART3);
+
     GPIO_InitStruct.GPIO_Pin = GPIO_Pin_11 | GPIO_Pin_10;
     GPIO_InitStruct.GPIO_Mode = GPIO_Mode_AF;
     GPIO_InitStruct.GPIO_Speed = GPIO_High_Speed;
     GPIO_InitStruct.GPIO_OType = GPIO_OType_PP;
     GPIO_InitStruct.GPIO_PuPd = GPIO_PuPd_NOPULL;
-    GPIO_Init(GPIOB , &GPIO_InitStruct);
-    
-    //4??????USART3
-    USART_InitStruct.USART_BaudRate = baud;//??????
-    USART_InitStruct.USART_WordLength = USART_WordLength_8b;//????¦Ë??8¦Ë
-    USART_InitStruct.USART_StopBits = USART_StopBits_1;     //??¦Ë
-    USART_InitStruct.USART_Parity = USART_Parity_No;        //§µ?ú›?????§µ??
-    USART_InitStruct.USART_Mode = USART_Mode_Rx | USART_Mode_Tx;//????????????+????
-    USART_InitStruct.USART_HardwareFlowControl = USART_HardwareFlowControl_None;//??????????
-    USART_Init(USART3 , &USART_InitStruct);
-    
-    //5??????NVIC
-    NVIC_InitStruct.NVIC_IRQChannel =USART3_IRQn;    //?§Ø????
-    NVIC_InitStruct.NVIC_IRQChannelPreemptionPriority =2;//????????
-    NVIC_InitStruct.NVIC_IRQChannelSubPriority =1;//????????
-    NVIC_InitStruct.NVIC_IRQChannelCmd =ENABLE;
+    GPIO_Init(GPIOB, &GPIO_InitStruct);
+
+    USART_InitStruct.USART_BaudRate = baud;
+    USART_InitStruct.USART_WordLength = USART_WordLength_8b;
+    USART_InitStruct.USART_StopBits = USART_StopBits_1;
+    USART_InitStruct.USART_Parity = USART_Parity_No;
+    USART_InitStruct.USART_Mode = USART_Mode_Rx | USART_Mode_Tx;
+    USART_InitStruct.USART_HardwareFlowControl = USART_HardwareFlowControl_None;
+    USART_Init(USART3, &USART_InitStruct);
+
+    NVIC_InitStruct.NVIC_IRQChannel = USART3_IRQn;
+    NVIC_InitStruct.NVIC_IRQChannelPreemptionPriority = 2;
+    NVIC_InitStruct.NVIC_IRQChannelSubPriority = 1;
+    NVIC_InitStruct.NVIC_IRQChannelCmd = ENABLE;
     NVIC_Init(&NVIC_InitStruct);
-    
-    //6??????USART?????§Ø?
-    USART_ITConfig(USART3 , USART_IT_RXNE , ENABLE);
-    //7??????USART3
-    USART_Cmd(USART3 ,ENABLE);
+
+    USART_ITConfig(USART3, USART_IT_RXNE, ENABLE);
+    USART_Cmd(USART3, ENABLE);
 }
 
-
-/*
-?????USART1
-TX:PA9
-RX:PA10
-????buad????????
-*/
 void USART1_Init(u32 baud)
 {
-    GPIO_InitTypeDef GPIO_InitStruct={0};
-    USART_InitTypeDef USART_InitStruct={0};
-    NVIC_InitTypeDef NVIC_InitStruct={0};
-    
-    //1????????????
+    GPIO_InitTypeDef GPIO_InitStruct = {0};
+    USART_InitTypeDef USART_InitStruct = {0};
+    NVIC_InitTypeDef NVIC_InitStruct = {0};
+
     RCC_APB2PeriphClockCmd(RCC_APB2Periph_USART1, ENABLE);
-    RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOA , ENABLE);
-    
-    //2?????????????¨´???
-    GPIO_PinAFConfig(GPIOA , GPIO_PinSource9 , GPIO_AF_USART1);
-    GPIO_PinAFConfig(GPIOA , GPIO_PinSource10 , GPIO_AF_USART1);
-    
-    //3??????RX??TX????
+    RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOA, ENABLE);
+
+    GPIO_PinAFConfig(GPIOA, GPIO_PinSource9, GPIO_AF_USART1);
+    GPIO_PinAFConfig(GPIOA, GPIO_PinSource10, GPIO_AF_USART1);
+
     GPIO_InitStruct.GPIO_Pin = GPIO_Pin_9 | GPIO_Pin_10;
     GPIO_InitStruct.GPIO_Mode = GPIO_Mode_AF;
     GPIO_InitStruct.GPIO_Speed = GPIO_High_Speed;
     GPIO_InitStruct.GPIO_OType = GPIO_OType_PP;
     GPIO_InitStruct.GPIO_PuPd = GPIO_PuPd_NOPULL;
-    GPIO_Init(GPIOA , &GPIO_InitStruct);
-    
-    //4??????USART1
-    USART_InitStruct.USART_BaudRate = baud;//??????
-    USART_InitStruct.USART_WordLength = USART_WordLength_8b;//????¦Ë??8¦Ë
-    USART_InitStruct.USART_StopBits = USART_StopBits_1;     //??¦Ë
-    USART_InitStruct.USART_Parity = USART_Parity_No;        //§µ?ú›?????§µ??
-    USART_InitStruct.USART_Mode = USART_Mode_Rx | USART_Mode_Tx;//????????????+????
-    USART_InitStruct.USART_HardwareFlowControl = USART_HardwareFlowControl_None;//??????????
-    USART_Init(USART1 , &USART_InitStruct);
-    
-    //5??????NVIC
-    NVIC_InitStruct.NVIC_IRQChannel =USART1_IRQn;    //?§Ø????
-    NVIC_InitStruct.NVIC_IRQChannelPreemptionPriority =0;//????????
-    NVIC_InitStruct.NVIC_IRQChannelSubPriority =1;//????????
-    NVIC_InitStruct.NVIC_IRQChannelCmd =ENABLE;
+    GPIO_Init(GPIOA, &GPIO_InitStruct);
+
+    USART_InitStruct.USART_BaudRate = baud;
+    USART_InitStruct.USART_WordLength = USART_WordLength_8b;
+    USART_InitStruct.USART_StopBits = USART_StopBits_1;
+    USART_InitStruct.USART_Parity = USART_Parity_No;
+    USART_InitStruct.USART_Mode = USART_Mode_Rx | USART_Mode_Tx;
+    USART_InitStruct.USART_HardwareFlowControl = USART_HardwareFlowControl_None;
+    USART_Init(USART1, &USART_InitStruct);
+
+    NVIC_InitStruct.NVIC_IRQChannel = USART1_IRQn;
+    NVIC_InitStruct.NVIC_IRQChannelPreemptionPriority = 0;
+    NVIC_InitStruct.NVIC_IRQChannelSubPriority = 1;
+    NVIC_InitStruct.NVIC_IRQChannelCmd = ENABLE;
     NVIC_Init(&NVIC_InitStruct);
-    
-    //6??????USART?????§Ø?
-    USART_ITConfig(USART1 , USART_IT_RXNE , ENABLE);
-    //7??????USART1
-    USART_Cmd(USART1 ,ENABLE);
+
+    USART_ITConfig(USART1, USART_IT_RXNE, ENABLE);
+    USART_Cmd(USART1, ENABLE);
 }
 
-/*
-USART1?????§Ø??????
-*/
 void USART1_IRQHandler(void)
 {
     u8 data;
-    //?§Ø???????§Ø?
-    if(USART_GetITStatus(USART1 , USART_IT_RXNE)){
-        data = USART_ReceiveData(USART1);//????1byte????
-        
-        if(data == '\r' || data == '\n')//?????????????
+    if (USART_GetITStatus(USART1, USART_IT_RXNE)) {
+        data = USART_ReceiveData(USART1);
+        if (data == '\r' || data == '\n')
             usart1_recv = true;
-        else{
-            if(usart1_msg_count >= USART_BUF_SIZE-1)//??»Ç????????????????????????????
-            {
+        else {
+            if (usart1_msg_count >= USART_BUF_SIZE - 1) {
                 usart1_msg_count = 0;
-                memset((char *)usart1_buf , 0 , USART_BUF_SIZE);//????????
-            }
-            else
+                memset((char *)usart1_buf, 0, USART_BUF_SIZE);
+            } else
                 usart1_buf[usart1_msg_count++] = data;
         }
-//        /*???*/
-//        USART_SendData(USART1 , data);//????1byte????
-//        while(USART_GetFlagStatus(USART1 , USART_FLAG_TXE) == RESET);//??????????
-        USART_ClearITPendingBit(USART1 , USART_IT_RXNE);//????§Ø???¦Ë
+        USART_ClearITPendingBit(USART1, USART_IT_RXNE);
     }
 }
 
-/*
-USART2?????§Ø??????
-*/
 void USART2_IRQHandler(void)
 {
     u8 data;
-    //?§Ø???????§Ø?
-    if(USART_GetITStatus(USART2 , USART_IT_RXNE)){
-        data = USART_ReceiveData(USART2);//????1byte????
-        
-        if(data == '\r' || data == '\n')//?????????????
+    if (USART_GetITStatus(USART2, USART_IT_RXNE)) {
+        data = USART_ReceiveData(USART2);
+        if (data == '\r' || data == '\n')
             usart2_recv = true;
-        else{
-            if(usart2_msg_count >= USART_BUF_SIZE-1)//??»Ç????????????????????????????
-            {
+        else {
+            if (usart2_msg_count >= USART_BUF_SIZE - 1) {
                 usart2_msg_count = 0;
-                memset((char *)usart2_buf , 0 , USART_BUF_SIZE);//????????
-            }
-            else
+                memset((char *)usart2_buf, 0, USART_BUF_SIZE);
+            } else
                 usart2_buf[usart2_msg_count++] = data;
         }
-        USART_ClearITPendingBit(USART2 , USART_IT_RXNE);//????§Ø???¦Ë
+        USART_ClearITPendingBit(USART2, USART_IT_RXNE);
     }
 }
 
-/*
-USART3?????§Ø??????
-*/
 void USART3_IRQHandler(void)
 {
     u8 data;
-    //?§Ø???????§Ø?
-    if(USART_GetITStatus(USART3 , USART_IT_RXNE)){
-        data = USART_ReceiveData(USART3);//????1byte????
-        
-        if(data == '\r' || data == '\n')//?????????????
-            usart3_recv = true;
-        else{
-            if(usart3_msg_count >= USART_BUF_SIZE-1)//??»Ç????????????????????????????
-            {
-                usart3_msg_count = 0;
-                memset((char *)usart3_buf , 0 , USART_BUF_SIZE);//????????
-            }
-            else
-                usart3_buf[usart3_msg_count++] = data;
+    if (USART_GetITStatus(USART3, USART_IT_RXNE)) {
+        data = USART_ReceiveData(USART3);
+
+        if (usart3_msg_count >= USART_BUF_SIZE - 1) {
+            usart3_msg_count = 0;
+            memset((char *)usart3_buf, 0, USART_BUF_SIZE);
+        } else {
+            usart3_buf[usart3_msg_count++] = data;
         }
-        USART_ClearITPendingBit(USART3 , USART_IT_RXNE);//????§Ø???¦Ë
-    }
-}
-/*
-???????USARTx???????msg
-*/
-void USART_Send_msg(USART_TypeDef* USARTx , char * msg)
-{
-    while(msg && *msg){
-        USART_SendData(USARTx , *msg++);//????1byte????
-        while(USART_GetFlagStatus(USARTx , USART_FLAG_TXE) == RESET);//??????????
+
+        /* ESP8266 æ¥æ”¶ç¼“å†²åŒºï¼šå¾ªç¯è¦†ç›–ï¼Œé˜²æ­¢æ»¡åé”æ­» */
+        if (g_esp8266_rx_cnt < 512) {
+            g_esp8266_rx_buf[g_esp8266_rx_cnt++] = data;
+        } else {
+            g_esp8266_rx_cnt = 0; /* æ»¡åä»å¤´è¦†ç›– */
+            g_esp8266_rx_buf[g_esp8266_rx_cnt++] = data;
+        }
+
+        USART_ClearITPendingBit(USART3, USART_IT_RXNE);
     }
 }
 
-/*
-?????printf????§Õfputc
-fputc:????????f ?? ???1?????c--????USART1???1?????
-*/
-int fputc(int c, FILE * f){
-    USART_SendData(USART1 , c);//????1byte????
-    while(USART_GetFlagStatus(USART1 , USART_FLAG_TXE) == RESET);//??????????
+void USART_Send_msg(USART_TypeDef* USARTx, char *msg)
+{
+    while (msg && *msg) {
+        USART_SendData(USARTx, *msg++);
+        while (USART_GetFlagStatus(USARTx, USART_FLAG_TXE) == RESET);
+    }
+}
+
+int fputc(int c, FILE *f)
+{
+    USART_SendData(USART1, c);
+    while (USART_GetFlagStatus(USART1, USART_FLAG_TXE) == RESET);
     return c;
+}
+
+void usart3_send_str(char *str)
+{
+    while (*str) {
+        USART_SendData(USART3, *str++);
+        while (USART_GetFlagStatus(USART3, USART_FLAG_TXE) == RESET);
+    }
+}
+
+void usart3_send_bytes(uint8_t *buf, uint16_t len)
+{
+    uint16_t i;
+    for (i = 0; i < len; i++) {
+        USART_SendData(USART3, buf[i]);
+        while (USART_GetFlagStatus(USART3, USART_FLAG_TXE) == RESET);
+    }
 }

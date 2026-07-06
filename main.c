@@ -1,377 +1,295 @@
-/**
-  ******************************************************************************
-  * @file    main.c
-  * @brief   STM32F4 Data Logger System - Main Application
-  *          ÎÂÊª¶È¡¢¹âÃô¡¢ÍÁÈÀ¡¢ÑÌÎí¡¢»ğÑæÊı¾İ¼ÇÂ¼ÒÇ
-  ******************************************************************************
-  */
-
+#include "stdio.h"
+#include "string.h"
 #include "stm32f4xx.h"
-#include "usart.h"
 #include "systick.h"
+#include "usart.h"
+#include "esp8266.h"
 #include "dht11.h"
 #include "light.h"
-#include "soil.h"
-#include "fire.h"
 #include "mq.h"
-#include "key.h"
+#include "fire.h"
 #include "rtc.h"
 #include "flash.h"
-#include <stdio.h>
-#include <string.h>
-#include <stdbool.h>
+#include "key.h"
+#include "beep.h"
+#include "yd.h"
+#include "sit.h"
 
-/*============================ Íâ²¿±äÁ¿ÉùÃ÷ ==================================*/
-extern volatile uint8_t usart1_buf[USART_BUF_SIZE];
-extern volatile bool usart1_recv;
-extern volatile uint8_t usart1_msg_count;
+/* ä¼ æ„Ÿå™¨æ•°æ®å°è£… */
+typedef struct {
+    uint8_t  temp;
+    uint8_t  humi;
+    uint16_t light;
+    uint8_t  soil_pct;
+    uint8_t  mq_sta;
+    uint8_t  fire_sta;
+    uint8_t  dht11_ok;
+} SensorData;
 
-extern volatile uint8_t usart2_buf[USART_BUF_SIZE];
-extern volatile bool usart2_recv;
-extern volatile uint8_t usart2_msg_count;
+/* æŠ¥è­¦çŠ¶æ€ */
+volatile uint8_t g_alarm_smoke = 0;
+volatile uint8_t g_alarm_fire = 0;
+volatile uint16_t g_alarm_cnt = 0;
 
-extern volatile uint8_t usart3_buf[USART_BUF_SIZE];
-extern volatile bool usart3_recv;
-extern volatile uint8_t usart3_msg_count;
-
-/*============================ È«¾Ö±äÁ¿¶¨Òå ==================================*/
-static uint8_t g_recording = 0;     /* ¼ÇÂ¼Ä£Ê½±êÖ¾: 0=Í£Ö¹, 1=¼ÇÂ¼ÖĞ */
-static uint32_t g_secCnt = 0;       /* Ãë¼ÆÊıÆ÷£¬ÓÃÓÚ¶¨Ê±²É¼¯ */
-
-/*============================ ¾²Ì¬º¯ÊıÉùÃ÷ ==================================*/
-static void StartRecording(void);
-static void StopRecording(void);
-static void ShowRecords(void);
-static void ClearRecords(void);
-static void RecordOneData(void);
-static void ProcessUartCmd(void);
-static void ScanKeys(void);
-static void SystemInit_All(void);
-static void PrintWelcome(void);
-
-/*============================ ¹¦ÄÜº¯ÊıÊµÏÖ ==================================*/
-
-/**
-  * @brief  Æô¶¯Êı¾İ¼ÇÂ¼Ä£Ê½
-  * @note   °´ÏÂKEY1»ò´®¿ÚÊÕµ½"start"Ê±µ÷ÓÃ
-  */
-static void StartRecording(void)
+/* çœ‹é—¨ç‹— */
+void IWDG_Init(void)
 {
-    if (!g_recording)
-    {
-        g_recording = 1;
-        g_secCnt = 0;
-        printf("Recording STARTED.\r\n");
+    IWDG_WriteAccessCmd(IWDG_WriteAccess_Enable);
+    IWDG_SetPrescaler(IWDG_Prescaler_256);
+    IWDG_SetReload(625);
+    IWDG_ReloadCounter();
+    IWDG_Enable();
+}
+#define FEED_DOG()  IWDG_ReloadCounter()
+
+/* è¯»å–æ‰€æœ‰ä¼ æ„Ÿå™¨ */
+void Sensor_ReadAll(SensorData *sd)
+{
+    uint16_t yd_raw = 0;
+    Sensor_Status yd_st;
+
+    /* DHT11 */
+    if (DHT11_Read_Data(&sd->temp, &sd->humi) == 0) {
+        sd->dht11_ok = 1;
+    } else {
+        sd->dht11_ok = 0;
+    }
+
+    /* å…‰ç…§ï¼šå€¼è¶Šå¤§è¶Šæš—ï¼ˆåŸå§‹å€¼ï¼Œä¸åå‘ï¼‰ */
+    sd->light = Light_GetValue();
+
+    /* åœŸå£¤æ¹¿åº¦ */
+    yd_st = Get_YL_83_Value(&yd_raw);
+    if (yd_st == SENSOR_OK) {
+        if (yd_raw >= 4095) {
+            sd->soil_pct = 0;
+        } else if (yd_raw <= 1000) {
+            sd->soil_pct = 100;
+        } else {
+            sd->soil_pct = (uint8_t)((4095 - yd_raw) * 100 / 3095);
+        }
+    }
+
+    /* MQ-2 çƒŸé›¾ PA4 */
+    sd->mq_sta = MQ_Detect();
+
+    /* ç«ç„° PC6ï¼šç¡¬ä»¶0æœ‰ç«ï¼Œé¡µé¢è¦1æœ‰ç«ï¼Œå–å */
+    sd->fire_sta = (Flame_fire_Read() == FIRE_DETECT) ? 1 : 0;
+}
+
+/* æ‰“å°ä¼ æ„Ÿå™¨æ•°æ® */
+void Sensor_Print(const SensorData *sd)
+{
+    if (sd->dht11_ok)
+        printf("Temp:%dC Hum:%d%% ", sd->temp, sd->humi);
+    else
+        printf("Temp:%dC Hum:%d%% ", sd->temp, sd->humi);
+
+    printf("Light:%d Soil:%d%% MQ:%d Fire:%d\r\n",
+           sd->light, sd->soil_pct, sd->mq_sta, sd->fire_sta);
+}
+
+/* æŠ¥è­¦å¤„ç† */
+void Alarm_Process(const SensorData *sd)
+{
+    if (sd->mq_sta && !g_alarm_smoke) {
+        printf("ALARM: Smoke detected!\r\n");
+        g_alarm_smoke = 1;
+        g_alarm_cnt = 50;
+    }
+
+    if (sd->fire_sta && !g_alarm_fire) {
+        printf("ALARM: Fire detected!\r\n");
+        g_alarm_fire = 1;
+        g_alarm_cnt = 50;
+    }
+
+    if (g_alarm_smoke || g_alarm_fire) {
+        if (g_alarm_cnt > 0) {
+            g_alarm_cnt--;
+            Beep_Toggle();
+            LED1_Toggle();
+        } else {
+            printf("Alarm auto stop\r\n");
+            g_alarm_smoke = 0;
+            g_alarm_fire = 0;
+            Beep_Off();
+            LED1_Off();
+        }
     }
 }
 
-/**
-  * @brief  Í£Ö¹Êı¾İ¼ÇÂ¼Ä£Ê½
-  * @note   °´ÏÂKEY2»ò´®¿ÚÊÕµ½"stop"Ê±µ÷ÓÃ
-  */
-static void StopRecording(void)
+/* æŒ‰é”®æ¶ˆè­¦ */
+void Alarm_Reset(void)
 {
-    if (g_recording)
-    {
-        g_recording = 0;
-        printf("Recording STOPPED. Total: %d\r\n", (int)Flash_GetRecordCount());
-    }
+    g_alarm_smoke = 0;
+    g_alarm_fire = 0;
+    g_alarm_cnt = 0;
+    Beep_Off();
+    LED1_Off();
+    printf("Alarm reset by KEY\r\n");
 }
 
-/**
-  * @brief  ÏÔÊ¾ËùÓĞÒÑ±£´æµÄÊı¾İ¼ÇÂ¼
-  * @note   °´ÏÂKEY3»ò´®¿ÚÊÕµ½"show"Ê±µ÷ÓÃ
-  *         ÏÔÊ¾¸ñÊ½: [001]2025/02/13 Week 4 19:56:12 Temp=13.0 Huml=83.0 Light=xxxx Soil=xxxx Fire=0 MQ=0
-  */
-static void ShowRecords(void)
+/* HTTPå‘é€ */
+void Http_SendData(const SensorData *sd)
 {
-    uint32_t count = Flash_GetRecordCount();
-
-    if (count == 0)
-    {
-        printf("No records found.\r\n");
-        return;
-    }
-
-    SensorRecord rec;
-    for (uint32_t i = 0; i < count; i++)
-    {
-        Flash_GetRecord(i, &rec);
-        printf("[%03d]20%02d/%02d/%02d Week %d %02d:%02d:%02d "
-               "Temp=%d.0 Huml=%d.0 Light=%d Soil=%d Fire=%d MQ=%d\r\n",
-               rec.index,
-               rec.year, rec.month, rec.day, rec.week,
-               rec.hour, rec.min, rec.sec,
-               rec.temp, rec.humi,
-               rec.light, rec.soil, rec.fire, rec.mq);
-    }
-}
-
-/**
-  * @brief  Çå¿ÕËùÓĞÊı¾İ¼ÇÂ¼
-  * @note   °´ÏÂKEY4»ò´®¿ÚÊÕµ½"clear"Ê±µ÷ÓÃ
-  */
-static void ClearRecords(void)
-{
-    Flash_ClearAll();
-    printf("All records CLEARED.\r\n");
-}
-
-/**
-  * @brief  ²É¼¯²¢±£´æÒ»Ìõ´«¸ĞÆ÷Êı¾İ
-  * @note   Ã¿Ãëµ÷ÓÃÒ»´Î£¬½«Êı¾İĞ´ÈëFLASH
-  */
-static void RecordOneData(void)
-{
-    uint32_t count = Flash_GetRecordCount();
-
-    /* ¼ì²é´æ´¢ÊÇ·ñÒÑÂú */
-    if (count >= MAX_RECORD_NUM)
-    {
-        printf("´æ´¢ÒÑÂú\r\n");
-        g_recording = 0;
-        return;
-    }
-
-    SensorRecord rec;
+    char http_buf[768];
     RTC_DateTime dt;
-    uint8_t temp = 0, humi = 0;
-
-    /* ¶ÁÈ¡¸÷´«¸ĞÆ÷Êı¾İ */
-    DHT11_Read_Data(&temp, &humi);
     RTC_GetDateTime(&dt);
 
-    /* Ìî³ä¼ÇÂ¼½á¹¹Ìå */
-    rec.index  = count + 1;
-    rec.year   = dt.year - 2000;
-    rec.month  = dt.month;
-    rec.day    = dt.day;
-    rec.week   = dt.week;
-    rec.hour   = dt.hour;
-    rec.min    = dt.min;
-    rec.sec    = dt.sec;
-    rec.temp   = temp;
-    rec.humi   = humi;
-    rec.light  = Light_GetValue();
-    rec.soil   = Soil_GetValue();
-    rec.fire   = Fire_Detect();
-    rec.mq     = MQ_Detect();
+    uint16_t L = (sd->light > 4095) ? 4095 : sd->light;
 
-    /* ±£´æµ½FLASH²¢´òÓ¡ */
-    if (Flash_SaveRecord(&rec) == 0)
-    {
-        printf("Record [%03d] saved.\r\n", rec.index);
-    }
-    else
-    {
-        printf("´æ´¢ÒÑÂú\r\n");
-        g_recording = 0;
-    }
+    sprintf(http_buf,
+        "GET /demo?temp=%d&humi=%d&light=%d&soil=%d&mq=%d&fire=%d"
+        "&year=%d&mon=%d&day=%d&hour=%d&min=%d&sec=%d HTTP/1.1\r\n"
+        "Host: %s:%d\r\n"
+        "Connection: keep-alive\r\n"
+        "\r\n",
+        (int)sd->temp, (int)sd->humi, (int)L,
+        (int)sd->soil_pct, (int)sd->mq_sta, (int)sd->fire_sta,
+        (int)dt.year, (int)dt.month, (int)dt.day,
+        (int)dt.hour, (int)dt.min, (int)dt.sec,
+        HTTP_DOMAINNAME, PORT);
+
+    printf("Sending data...\r\n");
+    esp8266_send_str(http_buf);
 }
 
-/**
-  * @brief  ´¦Àí´®¿ÚÃüÁî
-  * @note   ÂÖÑ¯USART1/2/3£¬½âÎöÊÕµ½µÄÃüÁî×Ö·û´®
-  */
-static void ProcessUartCmd(void)
+/* Flashå­˜å‚¨ */
+void Data_SaveToFlash(const SensorData *sd)
 {
-    char cmd[32] = {0};
-    uint8_t len = 0;
-    uint8_t port = 0;
+    RTC_DateTime dt;
+    RTC_GetDateTime(&dt);
 
-    /* ¼ì²éUSART1 */
-    if (usart1_recv)
-    {
-        len = usart1_msg_count;
-        if (len > 31) len = 31;
-        memcpy(cmd, (char *)usart1_buf, len);
-        cmd[len] = '\0';
-        usart1_recv = false;
-        usart1_msg_count = 0;
-        memset((char *)usart1_buf, 0, USART_BUF_SIZE);
-        port = 1;
-    }
-    /* ¼ì²éUSART2 */
-    else if (usart2_recv)
-    {
-        len = usart2_msg_count;
-        if (len > 31) len = 31;
-        memcpy(cmd, (char *)usart2_buf, len);
-        cmd[len] = '\0';
-        usart2_recv = false;
-        usart2_msg_count = 0;
-        memset((char *)usart2_buf, 0, USART_BUF_SIZE);
-        port = 2;
-    }
-    /* ¼ì²éUSART3 */
-    else if (usart3_recv)
-    {
-        len = usart3_msg_count;
-        if (len > 31) len = 31;
-        memcpy(cmd, (char *)usart3_buf, len);
-        cmd[len] = '\0';
-        usart3_recv = false;
-        usart3_msg_count = 0;
-        memset((char *)usart3_buf, 0, USART_BUF_SIZE);
-        port = 3;
-    }
+    SensorRecord rec;
+    memset(&rec, 0, sizeof(rec));
 
-    if (port == 0)
-    {
-        return;
-    }
+    uint32_t count = Flash_GetRecordCount();
+    rec.index = count + 1;
+    rec.year  = dt.year - 2000;
+    rec.month = dt.month;
+    rec.day   = dt.day;
+    rec.week  = dt.week;
+    rec.hour  = dt.hour;
+    rec.min   = dt.min;
+    rec.sec   = dt.sec;
+    rec.temp  = sd->temp;
+    rec.humi  = sd->humi;
+    rec.light = (sd->light > 4095) ? 4095 : sd->light;
+    rec.soil  = sd->soil_pct;
+    rec.fire  = sd->fire_sta;
+    rec.mq    = sd->mq_sta;
 
-    /* ÃüÁî½âÎö */
-    if (strcmp(cmd, "start") == 0)
-    {
-        StartRecording();
-    }
-    else if (strcmp(cmd, "stop") == 0)
-    {
-        StopRecording();
-    }
-    else if (strcmp(cmd, "show") == 0)
-    {
-        ShowRecords();
-    }
-    else if (strcmp(cmd, "clear") == 0)
-    {
-        ClearRecords();
-    }
-    else
-    {
-        printf("Unknown cmd: %s\r\n", cmd);
+    if (Flash_SaveRecord(&rec) != 0) {
+        printf("Flash full! Press KEY3 to clear.\r\n");
+    } else {
+        printf("Flash saved #%d\r\n", rec.index);
     }
 }
 
-/**
-  * @brief  É¨Ãè°´¼ü×´Ì¬²¢´¦Àí
-  * @note   Ö§³ÖKEY1(PA0), KEY2(PE2), KEY3(PE3), KEY4(PE4)
-  *         ²ÉÓÃ±ßÑØ¼ì²â+Èí¼şÏû¶¶
-  */
-static void ScanKeys(void)
+/* æŒ‰é”®å¤„ç† */
+void Key_Process(const SensorData *sd)
 {
-    static uint8_t k1_last = 1, k2_last = 1, k3_last = 1, k4_last = 1;
+    static uint8_t k1_lock = 0, k2_lock = 0, k3_lock = 0;
 
-    uint8_t k1 = KEY1_Pressed();
-    uint8_t k2 = KEY2_Pressed();
-    uint8_t k3 = KEY3_Pressed();
-    uint8_t k4 = KEY4_Pressed();
-
-    /* KEY1: Æô¶¯¼ÇÂ¼ */
-    if (k1_last == 1 && k1 == 0)
-    {
-        delay_ms(20);
-        if (KEY1_Pressed() == 0)
-        {
-            StartRecording();
+    if (KEY1_Pressed()) {
+        if (!k1_lock) {
+            k1_lock = 1;
+            printf("KEY1: Manual send\r\n");
+            Http_SendData(sd);
         }
-    }
+    } else k1_lock = 0;
 
-    /* KEY2: Í£Ö¹¼ÇÂ¼ */
-    if (k2_last == 1 && k2 == 0)
-    {
-        delay_ms(20);
-        if (KEY2_Pressed() == 0)
-        {
-            StopRecording();
+    if (KEY2_Pressed()) {
+        if (!k2_lock) {
+            k2_lock = 1;
+            Alarm_Reset();
         }
-    }
+    } else k2_lock = 0;
 
-    /* KEY3: ÏÔÊ¾¼ÇÂ¼ */
-    if (k3_last == 1 && k3 == 0)
-    {
-        delay_ms(20);
-        if (KEY3_Pressed() == 0)
-        {
-            ShowRecords();
+    if (KEY3_Pressed()) {
+        if (!k3_lock) {
+            k3_lock = 1;
+            printf("KEY3: Clearing Flash...\r\n");
+            Flash_ClearAll();
+            printf("Flash cleared!\r\n");
         }
-    }
-
-    /* KEY4: Çå¿Õ¼ÇÂ¼ */
-    if (k4_last == 1 && k4 == 0)
-    {
-        delay_ms(20);
-        if (KEY4_Pressed() == 0)
-        {
-            ClearRecords();
-        }
-    }
-
-    /* ¸üĞÂÉÏÒ»´Î×´Ì¬ */
-    k1_last = k1;
-    k2_last = k2;
-    k3_last = k3;
-    k4_last = k4;
+    } else k3_lock = 0;
 }
 
-/**
-  * @brief  ³õÊ¼»¯ËùÓĞÍâÉè
-  */
-static void SystemInit_All(void)
-{
-    DHT11_Init();
-    Light_Init();
-    Soil_Init();
-    Fire_Init();
-    MQ_Init();
-    KEY_Init();
-    My_RTC_Init();
-    Flash_Init();
-
-    USART1_Init(115200);
-    USART2_Init(115200);
-    USART3_Init(115200);
-}
-
-/**
-  * @brief  ´òÓ¡ÏµÍ³»¶Ó­ĞÅÏ¢
-  */
-static void PrintWelcome(void)
-{
-    printf("\r\n");
-    printf("========================================\r\n");
-    printf("     STM32 Data Logger System\r\n");
-    printf("========================================\r\n");
-    printf("Sensors: Temp/Humi, Light, Soil, Fire, MQ\r\n");
-    printf("Commands: start, stop, show, clear\r\n");
-    printf("Keys: KEY1(PA0)-Start, KEY2(PE2)-Stop\r\n");
-    printf("      KEY3(PE3)-Show, KEY4(PE4)-Clear\r\n");
-    printf("Max records: %d\r\n", MAX_RECORD_NUM);
-    printf("Sample rate: 1 second\r\n");
-    printf("========================================\r\n");
-    printf("\r\n");
-}
-
-/*============================ Ö÷º¯Êı ==================================*/
-
-/**
-  * @brief  Ö÷º¯Êı
-  * @note   ÏµÍ³Ö÷Ñ­»·£ºÉ¨Ãè°´¼ü -> ´¦Àí´®¿Ú -> ¶¨Ê±²É¼¯Êı¾İ
-  */
 int main(void)
 {
-    /* ³õÊ¼»¯ËùÓĞÍâÉè */
-    SystemInit_All();
+    SensorData sd = {0};
+    int32_t rt;
+    uint16_t tick_100ms = 0;
 
-    /* ´òÓ¡»¶Ó­ĞÅÏ¢ */
-    PrintWelcome();
+    NVIC_PriorityGroupConfig(NVIC_PriorityGroup_2);
 
-    /* Ö÷Ñ­»· */
+    USART1_Init(115200);
+    printf("\r\n========== Boot ==========\r\n");
+
+    IWDG_Init();
+
+    DHT11_Init();
+    ADC2_IN6_Init();
+    Light_Init();
+    MQ_Init();
+    fire_Init();
+    My_RTC_Init();
+    Flash_Init();
+    KEY_Init();
+    Beep_Init();
+    LED1_Off();
+    LED2_Off();
+
+    printf("Sensors init OK. Flash records: %d\r\n", Flash_GetRecordCount());
+
+    printf("WiFi connecting...\r\n");
+    while (1) {
+        FEED_DOG();
+        rt = esp8266_http_init();
+        if (rt == 0) break;
+        printf("WiFi fail, retry...\r\n");
+        delay_ms(2000);
+        g_esp8266_connet = 0;
+        g_esp8266_rx_cnt = 0;
+    }
+
+    printf("Server connecting...\r\n");
+    while (1) {
+        FEED_DOG();
+        rt = esp8266_connect_server("TCP", HTTP_DOMAINNAME, PORT);
+        if (rt == 0) break;
+        printf("Server fail, retry...\r\n");
+        delay_ms(2000);
+    }
+
+    printf("Transparent mode...\r\n");
+    while (1) {
+        FEED_DOG();
+        rt = esp8266_entry_transparent_transmission();
+        if (rt == 0) break;
+        printf("Trans fail, retry...\r\n");
+        delay_ms(2000);
+    }
+
+    printf("========== Ready ==========\r\n");
+
     while (1)
     {
-        ScanKeys();
-        ProcessUartCmd();
+        FEED_DOG();
 
-        /* ¼ÇÂ¼Ä£Ê½£ºÃ¿Ãë²É¼¯Ò»´Î */
-        if (g_recording)
-        {
-            g_secCnt++;
-            if (g_secCnt >= 10)   /* 100ms * 10 = 1s */
-            {
-                g_secCnt = 0;
-                RecordOneData();
-            }
+        Sensor_ReadAll(&sd);
+        Alarm_Process(&sd);
+        Key_Process(&sd);
+
+        tick_100ms++;
+        if (tick_100ms >= 50) {
+            tick_100ms = 0;
+            Sensor_Print(&sd);
+            Http_SendData(&sd);
+            Data_SaveToFlash(&sd);
+            printf("---------------- 5s cycle ----------------\r\n\r\n");
         }
 
         delay_ms(100);

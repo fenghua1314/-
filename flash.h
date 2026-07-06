@@ -1,34 +1,34 @@
 #ifndef _flash_h_
 #define _flash_h_
-
 #include "stm32f4xx.h"
 #include <stdint.h>
 
-#define FLASH_STORAGE_ADDR    0x08060000   // Sector 7 (128KB)
+#define FLASH_STORAGE_ADDR    0x08060000
 #define FLASH_SECTOR          FLASH_Sector_7
 #define MAX_RECORD_NUM        100
 
+/* é‡æ’å­—æ®µé¡ºåºï¼Œç¡®ä¿æ— ç¼–è¯‘å™¨å¡«å……ï¼Œsizeof = 16 å­—èŠ‚ */
 typedef struct {
-    uint16_t index;      // ĞòºÅ
-    uint8_t year;        // Äê (0-99)
-    uint8_t month;
-    uint8_t day;
-    uint8_t week;
-    uint8_t hour;
-    uint8_t min;
-    uint8_t sec;
-    uint8_t temp;        // ÎÂ¶ÈÕûÊı
-    uint8_t humi;        // Êª¶ÈÕûÊı
-    uint16_t light;
-    uint16_t soil;
-    uint8_t fire;
-    uint8_t mq;
-} SensorRecord;  // 16 bytes
+    uint16_t index;   // 0-1
+    uint16_t light;   // 2-3
+    uint16_t soil;    // 4-5
+    uint8_t  year;    // 6
+    uint8_t  month;   // 7
+    uint8_t  day;     // 8
+    uint8_t  week;    // 9
+    uint8_t  hour;    // 10
+    uint8_t  min;     // 11
+    uint8_t  sec;     // 12
+    uint8_t  temp;    // 13
+    uint8_t  humi;    // 14
+    uint8_t  fire;    // 15
+    uint8_t  mq;      // 16 -> å®é™…ä¸º16å­—èŠ‚ï¼Œ4å­—èŠ‚å¯¹é½
+} SensorRecord;
 
 void Flash_Init(void);
 uint32_t Flash_GetRecordCount(void);
-uint8_t Flash_SaveRecord(SensorRecord *record);
-void Flash_GetRecord(uint32_t idx, SensorRecord *record);
-void Flash_ClearAll(void);
+uint8_t  Flash_SaveRecord(SensorRecord *record);
+void     Flash_GetRecord(uint32_t idx, SensorRecord *record);
+void     Flash_ClearAll(void);
 
 #endif

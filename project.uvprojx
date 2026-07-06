@@ -224,7 +224,7 @@
             <hadIRAM2>1</hadIRAM2>
             <hadIROM2>0</hadIROM2>
             <StupSel>8</StupSel>
-            <useUlib>0</useUlib>
+            <useUlib>1</useUlib>
             <EndSel>0</EndSel>
             <uLtcg>0</uLtcg>
             <RoSelD>3</RoSelD>
@@ -488,6 +488,16 @@
               <FileType>5</FileType>
               <FilePath>.\soil.h</FilePath>
             </File>
+            <File>
+              <FileName>YD.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\YD.c</FilePath>
+            </File>
+            <File>
+              <FileName>YD.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\YD.h</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -592,6 +602,36 @@
               <FileName>mq.h</FileName>
               <FileType>5</FileType>
               <FilePath>.\mq.h</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>esp8266</GroupName>
+          <Files>
+            <File>
+              <FileName>esp8266.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\esp8266.c</FilePath>
+            </File>
+            <File>
+              <FileName>esp8266.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\esp8266.h</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>sit</GroupName>
+          <Files>
+            <File>
+              <FileName>sit.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\sit.h</FilePath>
+            </File>
+            <File>
+              <FileName>sit.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\sit.c</FilePath>
             </File>
           </Files>
         </Group>

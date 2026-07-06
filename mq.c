@@ -1,9 +1,5 @@
 #include "mq.h"
 
-#define MQ_GPIO_PORT     GPIOA
-#define MQ_GPIO_PIN      GPIO_Pin_4
-#define MQ_GPIO_CLK      RCC_AHB1Periph_GPIOA
-
 void MQ_Init(void)
 {
     GPIO_InitTypeDef GPIO_InitStructure;
@@ -16,8 +12,9 @@ void MQ_Init(void)
 
 uint8_t MQ_Detect(void)
 {
-    if(GPIO_ReadInputDataBit(MQ_GPIO_PORT, MQ_GPIO_PIN) == Bit_RESET)
-        return 1;
+    /* 低电平有效：检测到烟雾时DO输出0 */
+    if (GPIO_ReadInputDataBit(MQ_GPIO_PORT, MQ_GPIO_PIN) == Bit_RESET)
+        return 1;  /* 有烟雾 */
     else
-        return 0;
+        return 0;  /* 无烟雾 */
 }

@@ -1,8 +1,9 @@
 .\objects\soil.o: soil.c
 .\objects\soil.o: soil.h
+.\objects\soil.o: C:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
+.\objects\soil.o: adc.h
 .\objects\soil.o: C:\Keil_v5\ARM\PACK\Keil\STM32F4xx_DFP\1.0.8\Device\Include\stm32f4xx.h
 .\objects\soil.o: C:\Keil_v5\ARM\PACK\ARM\CMSIS\4.2.0\CMSIS\Include\core_cm4.h
-.\objects\soil.o: C:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 .\objects\soil.o: C:\Keil_v5\ARM\PACK\ARM\CMSIS\4.2.0\CMSIS\Include\core_cmInstr.h
 .\objects\soil.o: C:\Keil_v5\ARM\PACK\ARM\CMSIS\4.2.0\CMSIS\Include\core_cmFunc.h
 .\objects\soil.o: C:\Keil_v5\ARM\PACK\ARM\CMSIS\4.2.0\CMSIS\Include\core_cmSimd.h

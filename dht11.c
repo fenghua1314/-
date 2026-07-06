@@ -29,17 +29,14 @@ static void DHT11_IO_IN(void)
 static uint8_t DHT11_Read_Bit(void)
 {
     uint8_t retry = 0;
-    while(GPIO_ReadInputDataBit(DHT11_GPIO_PORT, DHT11_GPIO_PIN) == Bit_RESET && retry < 100)
-    {
+    while (GPIO_ReadInputDataBit(DHT11_GPIO_PORT, DHT11_GPIO_PIN) == Bit_RESET && retry < 100) {
         retry++;
         delay_us(1);
     }
     delay_us(40);
-    if(GPIO_ReadInputDataBit(DHT11_GPIO_PORT, DHT11_GPIO_PIN) == Bit_SET)
-    {
+    if (GPIO_ReadInputDataBit(DHT11_GPIO_PORT, DHT11_GPIO_PIN) == Bit_SET) {
         retry = 0;
-        while(GPIO_ReadInputDataBit(DHT11_GPIO_PORT, DHT11_GPIO_PIN) == Bit_SET && retry < 100)
-        {
+        while (GPIO_ReadInputDataBit(DHT11_GPIO_PORT, DHT11_GPIO_PIN) == Bit_SET && retry < 100) {
             retry++;
             delay_us(1);
         }
@@ -51,8 +48,7 @@ static uint8_t DHT11_Read_Bit(void)
 static uint8_t DHT11_Read_Byte(void)
 {
     uint8_t i, dat = 0;
-    for(i = 0; i < 8; i++)
-    {
+    for (i = 0; i < 8; i++) {
         dat <<= 1;
         dat |= DHT11_Read_Bit();
     }
@@ -75,45 +71,41 @@ uint8_t DHT11_Read_Data(uint8_t *temp, uint8_t *humi)
 
     DHT11_IO_OUT();
     GPIO_ResetBits(DHT11_GPIO_PORT, DHT11_GPIO_PIN);
-    delay_ms(20);          // 【修正】原来是 delay_us(20)，必须至少 18ms！
+    delay_ms(20);
     GPIO_SetBits(DHT11_GPIO_PORT, DHT11_GPIO_PIN);
-    delay_us(30);          // 拉高 20-40us
+    delay_us(30);
     DHT11_IO_IN();
 
-    while(GPIO_ReadInputDataBit(DHT11_GPIO_PORT, DHT11_GPIO_PIN) == Bit_SET && retry < 100)
-    {
+    while (GPIO_ReadInputDataBit(DHT11_GPIO_PORT, DHT11_GPIO_PIN) == Bit_SET && retry < 100) {
         retry++;
         delay_us(1);
     }
-    if(retry >= 100) return 1;
+    if (retry >= 100) return 1;
 
     retry = 0;
-    while(GPIO_ReadInputDataBit(DHT11_GPIO_PORT, DHT11_GPIO_PIN) == Bit_RESET && retry < 100)
-    {
+    while (GPIO_ReadInputDataBit(DHT11_GPIO_PORT, DHT11_GPIO_PIN) == Bit_RESET && retry < 100) {
         retry++;
         delay_us(1);
     }
-    if(retry >= 100) return 2;
+    if (retry >= 100) return 2;
 
     retry = 0;
-    while(GPIO_ReadInputDataBit(DHT11_GPIO_PORT, DHT11_GPIO_PIN) == Bit_SET && retry < 100)
-    {
+    while (GPIO_ReadInputDataBit(DHT11_GPIO_PORT, DHT11_GPIO_PIN) == Bit_SET && retry < 100) {
         retry++;
         delay_us(1);
     }
-    if(retry >= 100) return 3;
+    if (retry >= 100) return 3;
 
-    for(i = 0; i < 5; i++)
+    for (i = 0; i < 5; i++)
         buf[i] = DHT11_Read_Byte();
 
     DHT11_IO_OUT();
     GPIO_SetBits(DHT11_GPIO_PORT, DHT11_GPIO_PIN);
 
-    if((buf[0] + buf[1] + buf[2] + buf[3]) != buf[4])
+    if ((buf[0] + buf[1] + buf[2] + buf[3]) != buf[4])
         return 4;
 
     *humi = buf[0];
     *temp = buf[2];
-
     return 0;
 }

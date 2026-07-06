@@ -22,19 +22,17 @@ Dialog DLL:      TCM.DLL V1.14.4.0
  
 <h2>Project:</h2>
 C:\Users\kali\Desktop\datashow\project.uvprojx
-Project File Date:  06/25/2026
+Project File Date:  07/02/2026
 
 <h2>Output:</h2>
 Rebuild target 'text'
 compiling main.c...
-main.c(2): error:  #5: cannot open source input file "sys.h": No such file or directory
-  #include "sys.h"
-main.c: 0 warnings, 1 error
 compiling key.c...
 compiling usart.c...
 compiling dht11.c...
 compiling fire.c...
 compiling soil.c...
+compiling YD.c...
 compiling light.c...
 compiling adc.c...
 compiling systick.c...
@@ -42,6 +40,8 @@ compiling flash.c...
 compiling rtc.c...
 compiling beep.c...
 compiling mq.c...
+compiling esp8266.c...
+compiling sit.c...
 compiling misc.c...
 compiling stm32f4xx_adc.c...
 compiling stm32f4xx_can.c...
@@ -75,7 +75,9 @@ compiling stm32f4xx_usart.c...
 compiling stm32f4xx_wwdg.c...
 assembling startup_stm32f40_41xxx.s...
 compiling system_stm32f4xx.c...
-".\Objects\project.axf" - 1 Error(s), 0 Warning(s).
+linking...
+Program Size: Code=9992 RO-data=576 RW-data=52 ZI-data=2820  
+".\Objects\project.axf" - 0 Error(s), 0 Warning(s).
 
 <h2>Software Packages used:</h2>
 
@@ -87,35 +89,35 @@ Package Vendor: ARM
 
 Package Vendor: Keil
                 http://www.keil.com/pack/Keil.STM32F4xx_DFP.1.0.8.pack
-                Keil::Device:StdPeriph Drivers:DBGMCU:1.3.0
+                Keil::Device:StdPeriph Drivers:EXTI:1.3.0
                 STMicroelectronics STM32F4 Series Device Support, Drivers and Examples
-   * Component: DBGMCU Version: 1.3.0
-   * Component: Framework Version: 1.3.1
-   * Component: CAN Version: 1.3.0
-   * Component: ADC Version: 1.3.0
-   * Component: DAC Version: 1.3.0
-   * Component: DCMI Version: 1.3.0
-   * Component: CRC Version: 1.3.0
-   * Component: DMA Version: 1.3.0
-   * Component: CRYP Version: 1.3.0
    * Component: EXTI Version: 1.3.0
    * Component: Startup Version: 1.3.1
+   * Component: CRC Version: 1.3.0
+   * Component: ADC Version: 1.3.0
+   * Component: DAC Version: 1.3.0
+   * Component: Framework Version: 1.3.1
+   * Component: CAN Version: 1.3.0
+   * Component: DBGMCU Version: 1.3.0
+   * Component: DCMI Version: 1.3.0
+   * Component: DMA Version: 1.3.0
+   * Component: CRYP Version: 1.3.0
    * Component: IWDG Version: 1.3.0
-   * Component: RNG Version: 1.3.0
-   * Component: GPIO Version: 1.3.0
-   * Component: USART Version: 1.3.0
-   * Component: TIM Version: 1.3.0
-   * Component: SYSCFG Version: 1.3.0
-   * Component: RCC Version: 1.3.0
-   * Component: SPI Version: 1.3.0
    * Component: HASH Version: 1.3.0
-   * Component: I2C Version: 1.3.0
+   * Component: TIM Version: 1.3.0
    * Component: WWDG Version: 1.3.0
+   * Component: GPIO Version: 1.3.0
+   * Component: RCC Version: 1.3.0
    * Component: RTC Version: 1.3.0
-   * Component: Flash Version: 1.3.0
    * Component: FSMC Version: 1.3.0
-   * Component: SDIO Version: 1.3.0
+   * Component: SYSCFG Version: 1.3.0
+   * Component: Flash Version: 1.3.0
+   * Component: I2C Version: 1.3.0
    * Component: PWR Version: 1.3.0
+   * Component: SPI Version: 1.3.0
+   * Component: USART Version: 1.3.0
+   * Component: RNG Version: 1.3.0
+   * Component: SDIO Version: 1.3.0
 
 <h2>Collection of Component include folders:</h2>
   C:\Users\kali\Desktop\datashow\RTE
@@ -129,19 +131,21 @@ Package Vendor: Keil
    * Component: ARM::CMSIS:CORE:3.40.0
       Source file:   CMSIS\UserCodeTemplates\ARM\ITM_Retarget.c
 
-   * Component: Keil::Device:StdPeriph Drivers:DBGMCU:1.3.0
-      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_dbgmcu.c
-      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_dbgmcu.h
+   * Component: Keil::Device:StdPeriph Drivers:EXTI:1.3.0
+      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_exti.c
+      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_exti.h
 
-   * Component: Keil::Device:StdPeriph Drivers:Framework:1.3.1
-      Source file:   Device\StdPeriph_Driver\templates\stm32f4xx_it.c
-      Source file:   Device\StdPeriph_Driver\src\misc.c
-      Source file:   Device\StdPeriph_Driver\templates\stm32f4xx_conf.h
-      Include file:  Device\StdPeriph_Driver\templates\stm32f4xx_it.h
+   * Component: Keil::Device:Startup:1.3.1
+      Include file:  RTE_Driver\Config\RTE_Device.h
+      Source file:   Device\Source\system_stm32f4xx.c
+      Source file:   Device\Source\ARM\STM32F40xxx_41xxx_OPT.s
+      Source file:   Device\Source\ARM\STM32F4xx_OTP.s
+      Include file:  Device\Include\stm32f4xx.h
+      Source file:   Device\Source\ARM\startup_stm32f40_41xxx.s
 
-   * Component: Keil::Device:StdPeriph Drivers:CAN:1.3.0
-      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_can.h
-      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_can.c
+   * Component: Keil::Device:StdPeriph Drivers:CRC:1.3.0
+      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_crc.h
+      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_crc.c
 
    * Component: Keil::Device:StdPeriph Drivers:ADC:1.3.0
       Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_adc.h
@@ -151,103 +155,100 @@ Package Vendor: Keil
       Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_dac.h
       Source file:   Device\StdPeriph_Driver\src\stm32f4xx_dac.c
 
-   * Component: Keil::Device:StdPeriph Drivers:DCMI:1.3.0
-      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_dcmi.c
-      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_dcmi.h
+   * Component: Keil::Device:StdPeriph Drivers:Framework:1.3.1
+      Source file:   Device\StdPeriph_Driver\src\misc.c
+      Source file:   Device\StdPeriph_Driver\templates\stm32f4xx_conf.h
+      Source file:   Device\StdPeriph_Driver\templates\stm32f4xx_it.c
+      Include file:  Device\StdPeriph_Driver\templates\stm32f4xx_it.h
 
-   * Component: Keil::Device:StdPeriph Drivers:CRC:1.3.0
-      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_crc.c
-      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_crc.h
+   * Component: Keil::Device:StdPeriph Drivers:CAN:1.3.0
+      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_can.h
+      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_can.c
+
+   * Component: Keil::Device:StdPeriph Drivers:DBGMCU:1.3.0
+      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_dbgmcu.h
+      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_dbgmcu.c
+
+   * Component: Keil::Device:StdPeriph Drivers:DCMI:1.3.0
+      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_dcmi.h
+      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_dcmi.c
 
    * Component: Keil::Device:StdPeriph Drivers:DMA:1.3.0
-      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_dma.c
       Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_dma.h
+      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_dma.c
 
    * Component: Keil::Device:StdPeriph Drivers:CRYP:1.3.0
-      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_cryp_tdes.c
       Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_cryp.h
-      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_cryp.c
-      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_cryp_aes.c
       Source file:   Device\StdPeriph_Driver\src\stm32f4xx_cryp_des.c
-
-   * Component: Keil::Device:StdPeriph Drivers:EXTI:1.3.0
-      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_exti.h
-      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_exti.c
-
-   * Component: Keil::Device:Startup:1.3.1
-      Source file:   Device\Source\ARM\STM32F40xxx_41xxx_OPT.s
-      Include file:  Device\Include\stm32f4xx.h
-      Source file:   Device\Source\ARM\STM32F4xx_OTP.s
-      Source file:   Device\Source\ARM\startup_stm32f40_41xxx.s
-      Include file:  RTE_Driver\Config\RTE_Device.h
-      Source file:   Device\Source\system_stm32f4xx.c
+      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_cryp_tdes.c
+      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_cryp_aes.c
+      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_cryp.c
 
    * Component: Keil::Device:StdPeriph Drivers:IWDG:1.3.0
       Source file:   Device\StdPeriph_Driver\src\stm32f4xx_iwdg.c
       Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_iwdg.h
 
-   * Component: Keil::Device:StdPeriph Drivers:RNG:1.3.0
-      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_rng.h
-      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_rng.c
-
-   * Component: Keil::Device:StdPeriph Drivers:GPIO:1.3.0
-      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_gpio.h
-      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_gpio.c
-
-   * Component: Keil::Device:StdPeriph Drivers:USART:1.3.0
-      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_usart.h
-      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_usart.c
+   * Component: Keil::Device:StdPeriph Drivers:HASH:1.3.0
+      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_hash.h
+      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_hash_sha1.c
+      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_hash.c
+      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_hash_md5.c
 
    * Component: Keil::Device:StdPeriph Drivers:TIM:1.3.0
-      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_tim.c
       Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_tim.h
+      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_tim.c
 
-   * Component: Keil::Device:StdPeriph Drivers:SYSCFG:1.3.0
-      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_syscfg.h
-      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_syscfg.c
+   * Component: Keil::Device:StdPeriph Drivers:WWDG:1.3.0
+      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_wwdg.c
+      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_wwdg.h
+
+   * Component: Keil::Device:StdPeriph Drivers:GPIO:1.3.0
+      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_gpio.c
+      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_gpio.h
 
    * Component: Keil::Device:StdPeriph Drivers:RCC:1.3.0
       Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_rcc.h
       Source file:   Device\StdPeriph_Driver\src\stm32f4xx_rcc.c
 
-   * Component: Keil::Device:StdPeriph Drivers:SPI:1.3.0
-      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_spi.h
-      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_spi.c
-
-   * Component: Keil::Device:StdPeriph Drivers:HASH:1.3.0
-      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_hash_md5.c
-      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_hash_sha1.c
-      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_hash.c
-      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_hash.h
-
-   * Component: Keil::Device:StdPeriph Drivers:I2C:1.3.0
-      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_i2c.h
-      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_i2c.c
-
-   * Component: Keil::Device:StdPeriph Drivers:WWDG:1.3.0
-      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_wwdg.h
-      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_wwdg.c
-
    * Component: Keil::Device:StdPeriph Drivers:RTC:1.3.0
       Source file:   Device\StdPeriph_Driver\src\stm32f4xx_rtc.c
       Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_rtc.h
 
-   * Component: Keil::Device:StdPeriph Drivers:Flash:1.3.0
-      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_flash.c
-      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_flash.h
-
    * Component: Keil::Device:StdPeriph Drivers:FSMC:1.3.0
-      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_fsmc.h
       Source file:   Device\StdPeriph_Driver\src\stm32f4xx_fsmc.c
+      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_fsmc.h
 
-   * Component: Keil::Device:StdPeriph Drivers:SDIO:1.3.0
-      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_sdio.h
-      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_sdio.c
+   * Component: Keil::Device:StdPeriph Drivers:SYSCFG:1.3.0
+      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_syscfg.c
+      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_syscfg.h
+
+   * Component: Keil::Device:StdPeriph Drivers:Flash:1.3.0
+      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_flash.h
+      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_flash.c
+
+   * Component: Keil::Device:StdPeriph Drivers:I2C:1.3.0
+      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_i2c.c
+      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_i2c.h
 
    * Component: Keil::Device:StdPeriph Drivers:PWR:1.3.0
       Source file:   Device\StdPeriph_Driver\src\stm32f4xx_pwr.c
       Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_pwr.h
-Target not created.
+
+   * Component: Keil::Device:StdPeriph Drivers:SPI:1.3.0
+      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_spi.h
+      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_spi.c
+
+   * Component: Keil::Device:StdPeriph Drivers:USART:1.3.0
+      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_usart.h
+      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_usart.c
+
+   * Component: Keil::Device:StdPeriph Drivers:RNG:1.3.0
+      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_rng.c
+      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_rng.h
+
+   * Component: Keil::Device:StdPeriph Drivers:SDIO:1.3.0
+      Include file:  Device\StdPeriph_Driver\inc\stm32f4xx_sdio.h
+      Source file:   Device\StdPeriph_Driver\src\stm32f4xx_sdio.c
 </pre>
 </body>
 </html>

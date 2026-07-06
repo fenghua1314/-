@@ -1,39 +1,25 @@
 #include "soil.h"
+#include "adc.h"
+
 void Soil_Init(void)
 {
-    GPIO_InitTypeDef GPIO_InitStructure;
-    ADC_InitTypeDef ADC_InitStructure;
-    ADC_CommonInitTypeDef ADC_CommonInitStructure;
-
-    RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOC, ENABLE);
-    RCC_APB2PeriphClockCmd(RCC_APB2Periph_ADC1, ENABLE);
-
-    GPIO_InitStructure.GPIO_Pin = GPIO_Pin_2;
-    GPIO_InitStructure.GPIO_Mode = GPIO_Mode_AN;
-    GPIO_InitStructure.GPIO_PuPd = GPIO_PuPd_NOPULL;
-    GPIO_Init(GPIOC, &GPIO_InitStructure);
-
-    ADC_CommonInitStructure.ADC_Mode = ADC_Mode_Independent;
-    ADC_CommonInitStructure.ADC_Prescaler = ADC_Prescaler_Div4;
-    ADC_CommonInitStructure.ADC_DMAAccessMode = ADC_DMAAccessMode_Disabled;
-    ADC_CommonInitStructure.ADC_TwoSamplingDelay = ADC_TwoSamplingDelay_5Cycles;
-    ADC_CommonInit(&ADC_CommonInitStructure);
-
-    ADC_InitStructure.ADC_Resolution = ADC_Resolution_12b;
-    ADC_InitStructure.ADC_ScanConvMode = DISABLE;
-    ADC_InitStructure.ADC_ContinuousConvMode = DISABLE;
-    ADC_InitStructure.ADC_ExternalTrigConvEdge = ADC_ExternalTrigConvEdge_None;
-    ADC_InitStructure.ADC_DataAlign = ADC_DataAlign_Right;
-    ADC_InitStructure.ADC_NbrOfConversion = 1;
-    ADC_Init(ADC1, &ADC_InitStructure);
-
-    ADC_Cmd(ADC1, ENABLE);
+    /* PC2 模拟模式已在 adc.c 统一配置 */
 }
 
 uint16_t Soil_GetValue(void)
 {
-    ADC_RegularChannelConfig(ADC1, ADC_Channel_12, 1, ADC_SampleTime_144Cycles);
-    ADC_SoftwareStartConv(ADC1);
-    while(ADC_GetFlagStatus(ADC1, ADC_FLAG_EOC) == RESET);
-    return ADC_GetConversionValue(ADC1);
+    return ADC1_GetChannelValue(SOIL_ADC_CHANNEL);
+}
+
+/* 返回土壤湿度百分比 0~100% */
+uint8_t Soil_GetPercent(void)
+{
+    uint16_t adc = Soil_GetValue();
+
+    /* 钳制范围 */
+    if (adc >= SOIL_ADC_DRY) return 0;    /* 干燥 */
+    if (adc <= SOIL_ADC_WET) return 100;  /* 湿润 */
+
+    /* 线性映射：ADC值越小(越湿)，百分比越大 */
+    return (uint8_t)(((SOIL_ADC_DRY - adc) * 100) / (SOIL_ADC_DRY - SOIL_ADC_WET));
 }
